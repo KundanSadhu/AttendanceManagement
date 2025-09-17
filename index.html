@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Attendance Management System</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f6f8;
+      margin: 0;
+      padding: 20px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+
+    .page {
+      background: white;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0px 4px 10px rgba(0,0,0,0.1);
+      width: 300px;
+      text-align: center;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    input, select, button {
+      width: 90%;
+      padding: 10px;
+      margin: 8px 0;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+    }
+
+    button {
+      background: #4CAF50;
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #45a049;
+    }
+
+    .error {
+      color: red;
+      font-size: 0.9em;
+    }
+  </style>
+</head>
+<body>
+  <!-- Login Page -->
+  <div id="login-page" class="page">
+    <h2>Login</h2>
+    <input type="text" id="username" placeholder="Username">
+    <input type="password" id="password" placeholder="Password">
+    <select id="role">
+      <option value="faculty">Faculty</option>
+      <option value="student">Student</option>
+    </select>
+    <button onclick="login()">Login</button>
+    <p id="login-error" class="error"></p>
+  </div>
+
+  <!-- Faculty Dashboard -->
+  <div id="faculty-page" class="page hidden">
+    <h2>Faculty Dashboard</h2>
+    <h3>Mark Attendance</h3>
+    <div id="students-list"></div>
+    <button onclick="saveAttendance()">Save Attendance</button>
+    <button onclick="logout()">Logout</button>
+  </div>
+
+  <!-- Student Dashboard -->
+  <div id="student-page" class="page hidden">
+    <h2>Student Dashboard</h2>
+    <p id="attendance-percentage"></p>
+    <div id="notifications"></div>
+    <button onclick="logout()">Logout</button>
+  </div>
+
+  <script>
+    // Dummy users
+    const users = {
+      "faculty1": { password: "1234", role: "faculty" },
+      "student1": { password: "abcd", role: "student" },
+      "student2": { password: "abcd", role: "student" }
+    };
+
+    // LocalStorage attendance data
+    if (!localStorage.getItem("attendance")) {
+      localStorage.setItem("attendance", JSON.stringify({}));
+    }
+
+    function login() {
+      const username = document.getElementById("username").value;
+      const password = document.getElementById("password").value;
+      const role = document.getElementById("role").value;
+      const error = document.getElementById("login-error");
+
+      if (users[username] && users[username].password === password && users[username].role === role) {
+        localStorage.setItem("loggedInUser", username);
+        showPage(role);
+      } else {
+        error.innerText = "Invalid credentials!";
+      }
+    }
+
+    function showPage(role) {
+      document.getElementById("login-page").classList.add("hidden");
+      if (role === "faculty") {
+        document.getElementById("faculty-page").classList.remove("hidden");
+        renderStudentsList();
+      } else {
+        document.getElementById("student-page").classList.remove("hidden");
+        showAttendance();
+      }
+    }
+
+    function renderStudentsList() {
+      const studentsList = document.getElementById("students-list");
+      studentsList.innerHTML = "";
+      for (let user in users) {
+        if (users[user].role === "student") {
+          studentsList.innerHTML += `
+            <label>
+              <input type="checkbox" id="check-${user}"> ${user}
+            </label><br>
+          `;
+        }
+      }
+    }
+
+    function saveAttendance() {
+      let attendance = JSON.parse(localStorage.getItem("attendance"));
+      const today = new Date().toISOString().split("T")[0];
+      if (!attendance[today]) attendance[today] = [];
+
+      for (let user in users) {
+        if (users[user].role === "student") {
+          const checkBox = document.getElementById(`check-${user}`);
+          if (checkBox && checkBox.checked) {
+            if (!attendance[today].includes(user)) {
+              attendance[today].push(user);
+            }
+          }
+        }
+      }
+
+      localStorage.setItem("attendance", JSON.stringify(attendance));
+      alert("Attendance saved!");
+    }
+
+    function showAttendance() {
+      const username = localStorage.getItem("loggedInUser");
+      const attendance = JSON.parse(localStorage.getItem("attendance"));
+      let totalClasses = Object.keys(attendance).length;
+      let presentCount = 0;
+
+      for (let date in attendance) {
+        if (attendance[date].includes(username)) {
+          presentCount++;
+        }
+      }
+
+      let percentage = totalClasses > 0 ? ((presentCount / totalClasses) * 100).toFixed(2) : 0;
+      document.getElementById("attendance-percentage").innerText = `Attendance: ${percentage}%`;
+
+      let notifications = "";
+      if (percentage < 75) {
+        notifications = `<p style="color:red;">⚠️ Attendance is below 75%! Please improve.</p>`;
+      } else {
+        notifications = `<p style="color:green;">✅ Good attendance record.</p>`;
+      }
+
+      document.getElementById("notifications").innerHTML = notifications;
+    }
+
+    function logout() {
+      localStorage.removeItem("loggedInUser");
+      document.querySelectorAll(".page").forEach(p => p.classList.add("hidden"));
+      document.getElementById("login-page").classList.remove("hidden");
+    }
+  </script>
+</body>
+</html>
